@@ -3,5 +3,4 @@ Flask-SQLAlchemy==3.1.1
 SQLAlchemy==2.1.9
 flask-cors==6.0.5
 cloudinary==1.47.0
-PyMySQL==1.2.4
 python-dotenv==1.2.4

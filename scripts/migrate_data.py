@@ -6,7 +6,7 @@ this is done in two steps through a JSON file:
   1. Wherever the old Postgres is reachable (needs `pip install psycopg2-binary`):
        python scripts/migrate_data.py export postgresql://USER:PASS@HOST:5432/inspection_db observations.json
 
-  2. On PythonAnywhere (upload observations.json first, .env must point at MySQL):
+  2. On PythonAnywhere (upload observations.json first):
        python scripts/migrate_data.py import observations.json
 """
 import json

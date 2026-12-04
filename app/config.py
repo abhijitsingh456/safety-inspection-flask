@@ -1,14 +1,12 @@
 import os
 
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 
 class Config:
-    # e.g. mysql+pymysql://USER:PASSWORD@USER.mysql.pythonanywhere-services.com/USER$inspection
-    SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", "sqlite:///inspection.db")
-    SQLALCHEMY_ENGINE_OPTIONS = {
-        # PythonAnywhere's MySQL drops idle connections after ~300s
-        "pool_recycle": 280,
-        "pool_pre_ping": True,
-    }
+    # Absolute path, so it doesn't depend on the web worker's working directory
+    DATABASE_PATH = os.environ.get("DATABASE_PATH", os.path.join(PROJECT_ROOT, "instance", "inspection.db"))
+    SQLALCHEMY_DATABASE_URI = "sqlite:///" + os.path.abspath(DATABASE_PATH)
 
     CLOUDINARY_CLOUD_NAME = os.environ.get("CLOUDINARY_CLOUD_NAME")
     CLOUDINARY_API_KEY = os.environ.get("CLOUDINARY_API_KEY")

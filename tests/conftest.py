@@ -6,7 +6,7 @@ from app.extensions import db
 
 @pytest.fixture
 def app():
-    app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite://", "SQLALCHEMY_ENGINE_OPTIONS": {}})
+    app = create_app({"SQLALCHEMY_DATABASE_URI": "sqlite://"})
     with app.app_context():
         db.create_all()
         yield app

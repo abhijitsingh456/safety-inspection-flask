@@ -15,9 +15,10 @@ unchanged apart from `VITE_API_BASE_URL`.
 PythonAnywhere's free tier has no Postgres, no RabbitMQ, no background workers, and
 no outbound connections except to allow-listed HTTP(S) sites. That forced these changes:
 
-- **Database:** MySQL instead of Postgres. Photo URL arrays (`TEXT[]`) are stored as
-  JSON columns. The `CHECK` constraints for category, department and compliance status
-  are kept.
+- **Database:** SQLite instead of Postgres. It is a single file, by default
+  `instance/inspection.db` (set `DATABASE_PATH` to move it). Photo URL arrays
+  (`TEXT[]`) are stored as JSON. The `CHECK` constraints for category, department
+  and compliance status are kept.
 - **Photo uploads:** no RabbitMQ. Photos go to Cloudinary during the request.
   The record is saved first. If the upload fails, the record is kept and
   `photoUploadStatus` becomes `UPLOAD_FAILED_FILE_TOO_LARGE` (as before) or
@@ -27,7 +28,7 @@ no outbound connections except to allow-listed HTTP(S) sites. That forced these 
   number) returns 400. The Spring version returned 500 "Unexpected Error" for these.
   Files over 20 MB, or requests over 50 MB, return 413.
 - **Ordering:** search results are sorted by `created_at`. Postgres returned
-  unsorted rows in insertion order. MySQL would return them in random UUID order.
+  unsorted rows in insertion order. SQLite gives no ordering guarantee without a sort.
 - **Actuator/Prometheus:** removed.
 
 ## Local development
@@ -35,7 +36,7 @@ no outbound connections except to allow-listed HTTP(S) sites. That forced these 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
-cp .env.example .env        # fill in Cloudinary; leave DATABASE_URL unset to use SQLite
+cp .env.example .env        # fill in the Cloudinary keys
 flask --app wsgi init-db
 python wsgi.py              # http://localhost:8080
 pytest
@@ -50,15 +51,12 @@ pytest
    mkvirtualenv --python=python3.13 inspection
    pip install -r requirements.txt
    ```
-2. **Database:** on the **Databases** tab, set a MySQL password and create a
-   database named `inspection`. Its full name will be `YOURUSER$inspection`.
-3. **Config:** `cp .env.example .env`, then edit `.env` to set `DATABASE_URL`
-   (host `YOURUSER.mysql.pythonanywhere-services.com`) and the Cloudinary keys.
-   Then run:
+2. **Config and database:** `cp .env.example .env`, then edit `.env` to set
+   the Cloudinary keys. Then create the SQLite database:
    ```bash
    flask --app wsgi init-db
    ```
-4. **Web app:** on the **Web** tab, click Add a new web app → Manual configuration →
+3. **Web app:** on the **Web** tab, click Add a new web app → Manual configuration →
    Python 3.13. Then:
    - Virtualenv: `/home/YOURUSER/.virtualenvs/inspection`
    - Open the WSGI configuration file, replace its contents with the following, and reload:
@@ -67,7 +65,7 @@ pytest
      sys.path.insert(0, "/home/YOURUSER/inspection-flask")
      from wsgi import app as application
      ```
-5. **Frontend:** set `VITE_API_BASE_URL=https://YOURUSER.pythonanywhere.com` and redeploy.
+4. **Frontend:** set `VITE_API_BASE_URL=https://YOURUSER.pythonanywhere.com` and redeploy.
    If the frontend is served from a domain other than the ones listed under
    `CORS_ORIGINS` in `app/config.py`, add it there.
 
@@ -80,16 +78,26 @@ error, check https://www.pythonanywhere.com/whitelist/.
 
 ## Moving existing data from Postgres
 
-See `scripts/migrate_data.py`. First, export to JSON from any machine that can reach
-the old Postgres. Then upload the JSON file through the Files tab and import it on
-PythonAnywhere:
+`scripts/migrate_data.py` copies rows from the old Postgres database into SQLite.
+Because the database is just a file, you can do the whole migration on your own
+machine and then upload the result:
 
 ```bash
-# where Postgres is reachable
 pip install psycopg2-binary
 python scripts/migrate_data.py export postgresql://USER:PASS@HOST:5432/inspection_db observations.json
-# on PythonAnywhere
-python scripts/migrate_data.py import observations.json
+python scripts/migrate_data.py import observations.json   # writes instance/inspection.db
 ```
 
-The import skips rows whose ID already exists, so it is safe to run more than once.
+Then upload `instance/inspection.db` to `~/inspection-flask/instance/` using the
+**Files** tab, and reload the web app. The import skips rows whose ID already
+exists, so it is safe to run more than once.
+
+## Backups
+
+Everything is in `instance/inspection.db`. To back it up, download that file from
+the **Files** tab. For a consistent copy while the app is running, run this in a
+PythonAnywhere console:
+
+```bash
+sqlite3 ~/inspection-flask/instance/inspection.db ".backup ~/inspection-backup.db"
+```

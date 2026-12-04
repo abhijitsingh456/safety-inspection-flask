@@ -2,7 +2,6 @@ import uuid
 from datetime import datetime, timezone
 
 import sqlalchemy as sa
-from sqlalchemy.dialects import mysql
 
 from .extensions import db
 
@@ -37,12 +36,8 @@ def _in_list(column, values):
 
 
 def utcnow():
-    # Stored as naive UTC because MySQL DATETIME has no timezone
+    # Stored as naive UTC because SQLite has no timezone-aware type
     return datetime.now(timezone.utc).replace(tzinfo=None)
-
-
-# Microsecond precision on MySQL (its default DATETIME drops fractions)
-Timestamp = sa.DateTime().with_variant(mysql.DATETIME(fsp=6), "mysql")
 
 
 class InspectionObservation(db.Model):
@@ -71,11 +66,11 @@ class InspectionObservation(db.Model):
     to_be_included_in_dispatcher = sa.Column(sa.String(255))
     recommendations = sa.Column(sa.Text)
     discussed_with = sa.Column(sa.String(255))
-    # Postgres TEXT[] in the Spring version; JSON works on MySQL and SQLite
+    # Postgres TEXT[] in the Spring version; stored as JSON text in SQLite
     inspection_photo_url = sa.Column(sa.JSON, default=list)
     complied_photo_url = sa.Column(sa.JSON, default=list)
     photo_upload_status = sa.Column(sa.String(50))
     is_deleted = sa.Column(sa.Boolean, default=False)
-    created_at = sa.Column(Timestamp, nullable=False, default=utcnow)
-    updated_at = sa.Column(Timestamp, default=utcnow, onupdate=utcnow)
+    created_at = sa.Column(sa.DateTime, nullable=False, default=utcnow)
+    updated_at = sa.Column(sa.DateTime, default=utcnow, onupdate=utcnow)
     observation_hash = sa.Column(sa.String(255))
