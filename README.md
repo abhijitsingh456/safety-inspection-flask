@@ -52,7 +52,9 @@ pytest
    pip install -r requirements.txt
    ```
 2. **Config and database:** `cp .env.example .env`, then edit `.env` to set
-   the Cloudinary keys. Then create the SQLite database:
+   the Cloudinary keys. Keep `CLOUDINARY_API_PROXY=http://proxy.server:3128`:
+   free accounts can only reach the internet through that proxy, and the
+   Cloudinary SDK doesn't pick it up automatically. Then create the SQLite database:
    ```bash
    flask --app wsgi init-db
    ```
@@ -72,9 +74,10 @@ pytest
 Logs are linked from the Web tab (error log and server log).
 
 Free-tier notes: you must click "Run until 3 months from today" on the Web tab
-every 3 months or the app is disabled. Outbound HTTP is limited to an allow-list.
-Cloudinary's API is normally on it. If uploads fail with a proxy or connection
-error, check https://www.pythonanywhere.com/whitelist/.
+every 3 months or the app is disabled. Outbound HTTP is limited to an
+[allow-list](https://www.pythonanywhere.com/whitelist/). `.cloudinary.com` is on
+it, but requests still have to go through the proxy (see step 2). If uploads end
+up as `UPLOAD_FAILED`, check the error log for the cause.
 
 ## Moving existing data from Postgres
 

@@ -8,6 +8,7 @@ import logging
 
 import cloudinary
 import cloudinary.uploader
+import cloudinary.utils
 from flask import current_app
 
 log = logging.getLogger(__name__)
@@ -25,6 +26,15 @@ def init_cloudinary(app):
         api_secret=app.config["CLOUDINARY_API_SECRET"],
         secure=True,
     )
+    proxy = app.config["CLOUDINARY_API_PROXY"]
+    if proxy:
+        cloudinary.config(api_proxy=proxy)
+        # The uploader builds its HTTP client once, at import time, so rebuild it
+        # now that the proxy is configured
+        cloudinary.uploader._http = cloudinary.utils.get_http_connector(
+            cloudinary.config(), cloudinary.CERT_KWARGS
+        )
+        log.info("Cloudinary uploads will go through proxy %s", proxy)
 
 
 def upload_files(files):
